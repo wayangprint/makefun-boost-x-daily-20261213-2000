@@ -29,6 +29,7 @@ if (!Array.isArray(posts) || posts.length < 1 || posts.length > 4) {
 const addressPattern =
   /^https:\/\/(www\.|mobile\.)?(x\.com|twitter\.com)\/[A-Za-z0-9_]+\/status\/[0-9]+$/;
 const seen = new Set<string>();
+let handle: string | undefined;
 for (const post of posts) {
   if (typeof post !== "string" || !addressPattern.test(post)) {
     throw new Error(`not an X post address: ${String(post)}`);
@@ -38,6 +39,14 @@ for (const post of posts) {
     throw new Error(`duplicate post id in POSTS.json: ${id}`);
   }
   seen.add(id);
+  // The bounty reads every named post as one account's work, so a list
+  // mixing handles would fail at the gate; catch it here instead.
+  const postHandle: string = post.split("/")[3].toLowerCase();
+  if (handle === undefined) {
+    handle = postHandle;
+  } else if (postHandle !== handle) {
+    throw new Error(`POSTS.json mixes X accounts: ${handle} and ${postHandle}`);
+  }
 }
 
 mkdirSync(outputDir, { recursive: true });
